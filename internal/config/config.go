@@ -7,30 +7,26 @@ import (
 
 type Config struct {
 	AppPort         string
-	DBUser          string
-	DBPassword      string
-	DBHost          string
-	DBPort          string
-	DBName          string
+	DSN             string
 	AuthBearerToken string
 	MigrationsPath  string
+	RedisAddr       string
 }
 
-func Load() (*Config, error) {
+func AppConfig() (*Config, error) {
 	cfg := &Config{
-		AppPort:         getEnv("APP_PORT", "8080"),
-		DBUser:          os.Getenv("DB_USER"),
-		DBPassword:      os.Getenv("DB_PASSWORD"),
-		DBHost:          getEnv("DB_HOST", "db"),
-		DBPort:          getEnv("DB_PORT", "5432"),
-		DBName:          os.Getenv("DB_DATABASE"),
+		AppPort: getEnv("APP_PORT", "8080"),
+		DSN: GetDSN(
+			os.Getenv("DB_USER"),
+			os.Getenv("DB_PASSWORD"),
+			os.Getenv("DB_HOST"),
+			os.Getenv("DB_PORT"),
+			os.Getenv("DB_DATABASE"),
+		),
 		AuthBearerToken: os.Getenv("AUTH_BEARER_TOKEN"),
-		MigrationsPath:  getEnv("MIGRATIONS_PATH", "file://internal/database/migrations"),
+		RedisAddr:       fmt.Sprintf("%s:%s", os.Getenv("REDIS_HOST"), os.Getenv("REDIS_PORT")),
 	}
 
-	if cfg.DBUser == "" || cfg.DBPassword == "" || cfg.DBName == "" {
-		return nil, fmt.Errorf("database env vars are required: DB_USER, DB_PASSWORD, DB_DATABASE")
-	}
 	if cfg.AuthBearerToken == "" {
 		return nil, fmt.Errorf("AUTH_BEARER_TOKEN is required")
 	}
@@ -38,14 +34,14 @@ func Load() (*Config, error) {
 	return cfg, nil
 }
 
-func (c *Config) DSN() string {
+func GetDSN(user, password, host, port, dbname string) string {
 	return fmt.Sprintf(
 		`postgres://%s:%s@%s:%s/%s?sslmode=disable`,
-		c.DBUser,
-		c.DBPassword,
-		c.DBHost,
-		c.DBPort,
-		c.DBName,
+		user,
+		password,
+		host,
+		port,
+		dbname,
 	)
 }
 

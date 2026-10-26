@@ -14,7 +14,7 @@ import (
 )
 
 func Open(cfg *config.Config) (*sql.DB, error) {
-	db, err := sql.Open("postgres", cfg.DSN())
+	db, err := sql.Open("postgres", cfg.DSN)
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}

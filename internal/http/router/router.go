@@ -10,7 +10,7 @@ import (
 func New(bearerToken string) http.Handler {
 	r := mux.NewRouter()
 
-	r.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+	r.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	}).Methods(http.MethodGet)
