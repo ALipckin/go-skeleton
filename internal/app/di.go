@@ -39,7 +39,7 @@ func (d *diContainer) Config() *config.Config {
 	if d.cfg == nil {
 		cfg, err := config.AppConfig()
 		if err != nil {
-			slog.Error("не удалось загрузить конфиг", "err", err)
+			slog.Error("failed to load configuration", "err", err)
 			os.Exit(1)
 		}
 
@@ -53,7 +53,7 @@ func (d *diContainer) DB() database.DB {
 	if d.db == nil {
 		db, err := database.New(d.Config().DSN)
 		if err != nil {
-			slog.Error("не удалось подключиться к БД", "err", err)
+			slog.Error("failed to connect to database", "err", err)
 			os.Exit(1)
 		}
 

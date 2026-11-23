@@ -11,11 +11,9 @@ type UserService interface {
 }
 
 type AuthService interface {
-	// методы, которые хендлер использует из сервиса авторизации
 }
 
 type NotificationService interface {
-	// методы, которые хендлер использует из сервиса уведомлений
 }
 
 type Handler interface {
@@ -52,7 +50,7 @@ func (h *handler) healthHandler(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	if _, err := fmt.Fprintln(w, "ok"); err != nil {
-		slog.Error("ошибка записи ответа", "err", err)
+		slog.Error("failed to write response", "err", err)
 	}
 }
 
@@ -63,6 +61,6 @@ func (h *handler) getUserProfile(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	if _, err := fmt.Fprintln(w, profile); err != nil {
-		slog.Error("ошибка записи ответа", "err", err)
+		slog.Error("failed to write response", "err", err)
 	}
 }
