@@ -19,13 +19,13 @@ API is available at `http://localhost:${APP_PORT}`.
 
 ## Endpoints
 
-- `GET /healthz` - public health check (`200 ok`)
+- `GET /health` - public health check (`200 ok`)
 - `GET /v1/ping` - protected ping (`200 pong`)
 
 Example:
 
 ```bash
-curl -i http://localhost:8080/healthz
+curl -i http://localhost:8080/health
 curl -i -H 'Authorization: Bearer dev-token' http://localhost:8080/v1/ping
 ```
 
