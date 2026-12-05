@@ -21,6 +21,7 @@ API is available at `http://localhost:${APP_PORT}`.
 
 - `GET /health` - public health check (`200 ok`)
 - `GET /v1/ping` - protected ping (`200 pong`)
+- `GET /users/me` - protected profile placeholder (`200 user profile data`)
 
 Example:
 

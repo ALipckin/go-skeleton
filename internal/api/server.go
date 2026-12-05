@@ -1,50 +1,27 @@
 package api
 
 import (
-	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
+
+	"backend/internal/http/middleware"
 )
 
-type UserService interface {
-	GetProfile(token string) string
-}
-
-type Handler interface {
-	Routes() http.Handler
-}
-
-type handler struct {
-	userService UserService
-}
-
-func NewHandler(userService UserService) Handler {
-	return &handler{userService: userService}
-}
-
-func (h *handler) Routes() http.Handler {
+func NewHandler(bearerToken string) http.Handler {
+	protected := middleware.BearerAuth(bearerToken)
 	mux := http.NewServeMux()
-	mux.HandleFunc("/health", h.healthHandler)
-	mux.HandleFunc("/users/me", h.getUserProfile)
+	mux.Handle("GET /health", textResponse("ok\n"))
+	mux.Handle("GET /v1/ping", protected(textResponse("pong")))
+	mux.Handle("GET /users/me", protected(textResponse("user profile data\n")))
 
 	return mux
 }
 
-func (h *handler) healthHandler(w http.ResponseWriter, _ *http.Request) {
-	w.WriteHeader(http.StatusOK)
-
-	if _, err := fmt.Fprintln(w, "ok"); err != nil {
-		slog.Error("failed to write response", "err", err)
-	}
-}
-
-func (h *handler) getUserProfile(w http.ResponseWriter, r *http.Request) {
-	token := r.Header.Get("Authorization")
-	profile := h.userService.GetProfile(token)
-
-	w.WriteHeader(http.StatusOK)
-
-	if _, err := fmt.Fprintln(w, profile); err != nil {
-		slog.Error("failed to write response", "err", err)
+func textResponse(body string) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		if _, err := io.WriteString(w, body); err != nil {
+			slog.Error("failed to write response", "err", err)
+		}
 	}
 }

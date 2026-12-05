@@ -3,6 +3,8 @@ package app
 import (
 	"log/slog"
 	"net/http"
+
+	"backend/internal/api"
 )
 
 type App struct {
@@ -31,9 +33,10 @@ func (a *App) initDeps() {
 }
 
 func (a *App) initHTTPServer() {
+	cfg := a.diContainer.Config()
 	a.httpServer = &http.Server{
-		Addr:    ":" + a.diContainer.Config().AppPort,
-		Handler: a.diContainer.Handler().Routes(),
+		Addr:    ":" + cfg.AppPort,
+		Handler: api.NewHandler(cfg.AuthBearerToken),
 	}
 }
 

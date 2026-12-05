@@ -10,7 +10,6 @@ type Config struct {
 	DSN             string
 	AuthBearerToken string
 	MigrationsPath  string
-	RedisAddr       string
 }
 
 func AppConfig() (*Config, error) {
@@ -24,7 +23,6 @@ func AppConfig() (*Config, error) {
 			os.Getenv("DB_DATABASE"),
 		),
 		AuthBearerToken: os.Getenv("AUTH_BEARER_TOKEN"),
-		RedisAddr:       fmt.Sprintf("%s:%s", os.Getenv("REDIS_HOST"), os.Getenv("REDIS_PORT")),
 	}
 
 	if cfg.AuthBearerToken == "" {
