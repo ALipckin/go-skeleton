@@ -1,47 +1,63 @@
 package app
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
+	"time"
 
 	"backend/internal/api"
+	"backend/internal/config"
+	"backend/internal/database"
 )
 
-type App struct {
-	diContainer *diContainer
-	httpServer  *http.Server
-}
+func Run(ctx context.Context, cfg *config.Config) error {
+	db, err := database.Open(ctx, cfg)
+	if err != nil {
+		return fmt.Errorf("initialize PostgreSQL: %w", err)
+	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			slog.Error("close PostgreSQL", "err", err)
+		}
+	}()
 
-func New() *App {
-	a := &App{
-		diContainer: newDIContainer(),
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", ":"+cfg.AppPort)
+	if err != nil {
+		return fmt.Errorf("listen for HTTP: %w", err)
 	}
 
-	a.initDeps()
+	server := &http.Server{
+		Handler:           api.NewHandler(cfg.AuthBearerToken),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	slog.Info("server started", "addr", listener.Addr())
 
-	return a
+	return serve(ctx, server, listener)
 }
 
-func (a *App) initDeps() {
-	inits := []func(){
-		a.initHTTPServer,
+func serve(ctx context.Context, server *http.Server, listener net.Listener) error {
+	done := make(chan error, 1)
+	go func() { done <- server.Serve(listener) }()
+
+	var serveErr error
+	select {
+	case serveErr = <-done:
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			return errors.Join(fmt.Errorf("shut down HTTP server: %w", err), server.Close())
+		}
+		serveErr = <-done
 	}
 
-	for _, fn := range inits {
-		fn()
+	if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+		return fmt.Errorf("serve HTTP: %w", serveErr)
 	}
-}
-
-func (a *App) initHTTPServer() {
-	cfg := a.diContainer.Config()
-	a.httpServer = &http.Server{
-		Addr:    ":" + cfg.AppPort,
-		Handler: api.NewHandler(cfg.AuthBearerToken),
-	}
-}
-
-func (a *App) Run() error {
-	slog.Info("server started", "addr", a.httpServer.Addr)
-
-	return a.httpServer.ListenAndServe()
+	return nil
 }

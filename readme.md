@@ -4,7 +4,7 @@ Minimal Go REST service skeleton with Docker Compose (app + PostgreSQL), migrati
 
 ## Stack
 
-- Go 1.26
+- Go 1.27
 - PostgreSQL 17
 - Docker Compose
 
@@ -38,6 +38,10 @@ Required:
 
 - `DB_USER`, `DB_PASSWORD`, `DB_DATABASE`
 - `AUTH_BEARER_TOKEN`
+
+The app connects to PostgreSQL and applies migrations before serving HTTP.
+`MIGRATIONS_PATH` defaults to `file://internal/database/migrations` and
+Docker Compose supplies an absolute path.
 
 ## Tests
 

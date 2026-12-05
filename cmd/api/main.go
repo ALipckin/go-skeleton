@@ -1,43 +1,35 @@
 package main
 
 import (
+	"context"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+
 	"backend/internal/app"
 	"backend/internal/config"
-	"backend/internal/database"
-	"backend/internal/http/router"
-	"errors"
-	"log"
-	"log/slog"
-	"net/http"
-	"os"
 )
 
 func main() {
-	a := app.New()
-
-	if err := a.Run(); err != nil {
+	if err := run(); err != nil {
 		slog.Error("application error", "err", err)
 		os.Exit(1)
 	}
+}
+
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	// Restore the default signal action after the first shutdown request.
+	stopWatching := context.AfterFunc(ctx, stop)
+	defer stopWatching()
 
 	cfg, err := config.AppConfig()
 	if err != nil {
-		log.Fatalf("load config: %v", err)
+		return fmt.Errorf("load config: %w", err)
 	}
 
-	db, err := database.Open(cfg)
-	if err != nil {
-		log.Fatalf("init database: %v", err)
-	}
-	defer db.Close()
-
-	server := &http.Server{
-		Addr:    ":" + cfg.AppPort,
-		Handler: router.New(cfg.AuthBearerToken),
-	}
-
-	log.Printf("server started on :%s", cfg.AppPort)
-	if err = server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatalf("run http server: %v", err)
-	}
+	return app.Run(ctx, cfg)
 }
