@@ -13,10 +13,6 @@ type AuthCache interface {
 	Set(key, value string) error
 }
 
-type AuthEventPublisher interface {
-	Publish(event string)
-}
-
 type AuthService interface {
 	ValidateToken(token string) bool
 }
@@ -25,21 +21,18 @@ type authService struct {
 	userRepo    AuthUserRepository
 	sessionRepo AuthSessionRepository
 	cache       AuthCache
-	events      AuthEventPublisher
 }
 
 func NewAuthService(
 	userRepo AuthUserRepository,
 	sessionRepo AuthSessionRepository,
 	cache AuthCache,
-	events AuthEventPublisher,
 ) AuthService {
 	slog.Info("authentication service created")
 	return &authService{
 		userRepo:    userRepo,
 		sessionRepo: sessionRepo,
 		cache:       cache,
-		events:      events,
 	}
 }
 

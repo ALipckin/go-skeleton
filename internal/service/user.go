@@ -9,10 +9,6 @@ type UserAuthService interface {
 	ValidateToken(token string) bool
 }
 
-type UserEventPublisher interface {
-	Publish(event string)
-}
-
 type UserService interface {
 	GetProfile(token string) string
 }
@@ -20,15 +16,13 @@ type UserService interface {
 type userService struct {
 	userRepo    UserRepository
 	authService UserAuthService
-	events      UserEventPublisher
 }
 
-func NewUserService(userRepo UserRepository, authService UserAuthService, events UserEventPublisher) UserService {
+func NewUserService(userRepo UserRepository, authService UserAuthService) UserService {
 	slog.Info("user service created")
 	return &userService{
 		userRepo:    userRepo,
 		authService: authService,
-		events:      events,
 	}
 }
 

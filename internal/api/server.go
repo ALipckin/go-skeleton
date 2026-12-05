@@ -10,32 +10,16 @@ type UserService interface {
 	GetProfile(token string) string
 }
 
-type AuthService interface {
-}
-
-type NotificationService interface {
-}
-
 type Handler interface {
 	Routes() http.Handler
 }
 
 type handler struct {
-	userService         UserService
-	authService         AuthService
-	notificationService NotificationService
+	userService UserService
 }
 
-func NewHandler(
-	userService UserService,
-	authService AuthService,
-	notificationService NotificationService,
-) Handler {
-	return &handler{
-		userService:         userService,
-		authService:         authService,
-		notificationService: notificationService,
-	}
+func NewHandler(userService UserService) Handler {
+	return &handler{userService: userService}
 }
 
 func (h *handler) Routes() http.Handler {

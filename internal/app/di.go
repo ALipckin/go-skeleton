@@ -8,7 +8,6 @@ import (
 	"backend/internal/cache"
 	"backend/internal/config"
 	"backend/internal/database"
-	"backend/internal/events"
 	"backend/internal/repository"
 	"backend/internal/service"
 )
@@ -16,17 +15,14 @@ import (
 type diContainer struct {
 	cfg *config.Config
 
-	db       database.DB
-	cache    cache.Cache
-	eventBus events.EventBus
+	db    database.DB
+	cache cache.Cache
 
-	userRepo         repository.UserRepo
-	sessionRepo      repository.SessionRepo
-	notificationRepo repository.NotificationRepo
+	userRepo    repository.UserRepo
+	sessionRepo repository.SessionRepo
 
-	authService         service.AuthService
-	userService         service.UserService
-	notificationService service.NotificationService
+	authService service.AuthService
+	userService service.UserService
 
 	handler api.Handler
 }
@@ -63,14 +59,6 @@ func (d *diContainer) DB() database.DB {
 	return d.db
 }
 
-func (d *diContainer) EventBus() events.EventBus {
-	if d.eventBus == nil {
-		d.eventBus = events.NewEventBus()
-	}
-
-	return d.eventBus
-}
-
 func (d *diContainer) Cache() cache.Cache {
 	if d.cache == nil {
 		d.cache = cache.New(d.Config().RedisAddr)
@@ -95,17 +83,9 @@ func (d *diContainer) SessionRepo() repository.SessionRepo {
 	return d.sessionRepo
 }
 
-func (d *diContainer) NotificationRepo() repository.NotificationRepo {
-	if d.notificationRepo == nil {
-		d.notificationRepo = repository.NewNotificationRepo(d.DB())
-	}
-
-	return d.notificationRepo
-}
-
 func (d *diContainer) AuthService() service.AuthService {
 	if d.authService == nil {
-		d.authService = service.NewAuthService(d.UserRepo(), d.SessionRepo(), d.Cache(), d.EventBus())
+		d.authService = service.NewAuthService(d.UserRepo(), d.SessionRepo(), d.Cache())
 	}
 
 	return d.authService
@@ -113,27 +93,15 @@ func (d *diContainer) AuthService() service.AuthService {
 
 func (d *diContainer) UserService() service.UserService {
 	if d.userService == nil {
-		d.userService = service.NewUserService(d.UserRepo(), d.AuthService(), d.EventBus())
+		d.userService = service.NewUserService(d.UserRepo(), d.AuthService())
 	}
 
 	return d.userService
 }
 
-func (d *diContainer) NotificationService() service.NotificationService {
-	if d.notificationService == nil {
-		d.notificationService = service.NewNotificationService(d.NotificationRepo(), d.UserService(), d.EventBus())
-	}
-
-	return d.notificationService
-}
-
 func (d *diContainer) Handler() api.Handler {
 	if d.handler == nil {
-		d.handler = api.NewHandler(
-			d.UserService(),
-			d.AuthService(),
-			d.NotificationService(),
-		)
+		d.handler = api.NewHandler(d.UserService())
 	}
 
 	return d.handler
